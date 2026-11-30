@@ -1,23 +1,20 @@
-import * as Icons from "react-icons/fi";
-
 export default function DesktopIcon({app, onOpen}) {
-  const IconComponent = Icons[app.icon] || Icons.FiFile;
-
   return (
     <button
       onDoubleClick={() => onOpen(app.id)}
-      onClick={() => {
-        // Di mobile, single click langsung buka
-        if (window.innerWidth < 768) onOpen(app.id);
-      }}
-      className="group flex flex-col items-center gap-1.5 p-2 rounded-lg w-20 hover:bg-white/10 active:bg-white/20 transition-colors select-none"
+      onClick={() => onOpen(app.id)} // Single click untuk mobile
+      className="group flex flex-col items-center justify-center gap-2 p-2 rounded-xl hover:bg-white/10 active:bg-white/20 transition-all select-none w-28 focus:outline-none"
     >
-      <div
-        className={`w-12 h-12 rounded-xl bg-gradient-to-br ${app.color} flex items-center justify-center shadow-lg shadow-black/30 group-hover:scale-105 transition-transform`}
-      >
-        <IconComponent size={24} className="text-white" />
+      {/* Bentuk Folder */}
+      <div className="relative w-16 h-12 bg-gradient-to-b from-yellow-300 to-amber-500 rounded-md shadow-lg shadow-black/30 group-hover:-translate-y-1 transition-transform">
+        {/* Lid Folder */}
+        <div className="absolute -top-2 left-0 w-8 h-3 bg-yellow-400 rounded-t-md" />
+        {/* Efek Lipatan */}
+        <div className="absolute inset-0 border-t border-white/40 rounded-md rounded-tl-none opacity-50" />
       </div>
-      <span className="text-[11px] text-white text-center leading-tight drop-shadow-md line-clamp-2">
+
+      {/* Judul Folder */}
+      <span className="text-xs text-white text-center font-medium drop-shadow-md leading-tight">
         {app.name}
       </span>
     </button>

@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import * as Icons from "react-icons/fi";
-import {apps} from "../data/portfolioData";
+import {FaShareNodes} from "react-icons/fa6";
+import {taskbarApps, desktopApps} from "../data/portfolioData";
 
 export default function Taskbar({
   openWindows,
@@ -8,6 +9,7 @@ export default function Taskbar({
   activeWindowId,
   onToggleStart,
   onTaskbarClick,
+  onOpenApp,
 }) {
   const [time, setTime] = useState(new Date());
 
@@ -25,58 +27,84 @@ export default function Taskbar({
       year: "numeric",
     });
 
+  // Gabungkan semua aplikasi untuk dicari ikonnya
+  const allApps = [...desktopApps, ...taskbarApps];
+
   return (
-    <div className="fixed bottom-0 left-0 right-0 h-14 glass border-t border-white/10 flex items-center px-2 gap-1 z-[90]">
-      {/* Start button */}
-      <button
-        onClick={onToggleStart}
-        className="h-10 w-10 flex items-center justify-center rounded-lg hover:bg-white/10 transition"
-        title="Start"
-      >
-        <div className="grid grid-cols-2 gap-0.5">
-          <div className="w-1.5 h-1.5 bg-cyan-400 rounded-sm" />
-          <div className="w-1.5 h-1.5 bg-blue-500 rounded-sm" />
-          <div className="w-1.5 h-1.5 bg-purple-500 rounded-sm" />
-          <div className="w-1.5 h-1.5 bg-pink-500 rounded-sm" />
-        </div>
-      </button>
+    <div className="fixed bottom-0 left-0 right-0 h-14 glass border-t border-white/10 flex items-center justify-between px-4 z-[90]">
+      {/* Kiri: Kosongkan untuk visual yang lega */}
+      <div className="w-1/4 flex items-center"></div>
 
-      <div className="w-px h-8 bg-white/10 mx-1" />
+      {/* Tengah: Start Button + Social Icons + Open Windows */}
+      <div className="flex-1 flex items-center justify-center gap-3">
+        {/* Tombol Start (Logo Windows) */}
+        <button
+          onClick={onToggleStart}
+          className="h-10 w-10 flex items-center justify-center rounded-lg hover:bg-white/10 transition group"
+          title="Start"
+        >
+          <div className="grid grid-cols-2 gap-[3px] transform group-hover:scale-110 transition-transform">
+            <div className="w-2.5 h-2.5 bg-blue-400 rounded-sm" />
+            <div className="w-2.5 h-2.5 bg-blue-500 rounded-sm" />
+            <div className="w-2.5 h-2.5 bg-blue-600 rounded-sm" />
+            <div className="w-2.5 h-2.5 bg-blue-700 rounded-sm" />
+          </div>
+        </button>
 
-      {/* Open windows */}
-      <div className="flex-1 flex items-center gap-1 overflow-x-auto">
+        <div className="w-px h-6 bg-white/20 mx-1" />
+
+        {/* Ikon Sosmed di Taskbar */}
+        {taskbarApps.map((app) => {
+          const Icon =
+            app.icon === "FaShareNodes" ? FaShareNodes : Icons[app.icon];
+          return (
+            <button
+              key={app.id}
+              onClick={() => onOpenApp(app.id)}
+              className="h-10 w-10 flex items-center justify-center rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition"
+              title={app.name}
+            >
+              <Icon size={20} />
+            </button>
+          );
+        })}
+
+        <div className="w-px h-6 bg-white/20 mx-1" />
+
+        {/* Jendela yang sedang terbuka (Tampil sebagai ikon kecil) */}
         {openWindows.map((winId) => {
-          const app = apps.find((a) => a.id === winId);
+          const app = allApps.find((a) => a.id === winId);
           if (!app) return null;
-          const Icon = Icons[app.icon] || Icons.FiFile;
+          const Icon =
+            app.icon === "FaShareNodes"
+              ? FaShareNodes
+              : Icons[app.icon] || Icons.FiFile;
           const isActive =
             activeWindowId === winId && !minimizedWindows.includes(winId);
-          const isMinimized = minimizedWindows.includes(winId);
 
           return (
             <button
               key={winId}
               onClick={() => onTaskbarClick(winId)}
-              className={`flex items-center gap-2 px-3 h-10 rounded-lg transition max-w-[180px] ${
-                isActive
-                  ? "bg-white/20 border-b-2 border-cyan-400"
-                  : "bg-white/5 hover:bg-white/10"
-              } ${isMinimized ? "opacity-60" : ""}`}
-              title={app.title}
+              className={`relative h-10 w-10 flex items-center justify-center rounded-lg transition ${isActive ? "bg-white/20" : "hover:bg-white/10"} ${minimizedWindows.includes(winId) ? "opacity-50" : ""}`}
             >
-              <Icon size={16} className="text-white shrink-0" />
-              <span className="text-white/90 text-xs truncate">{app.name}</span>
+              <Icon size={18} className="text-white" />
+              {isActive && (
+                <div className="absolute bottom-1 w-4 h-0.5 bg-cyan-400 rounded-full" />
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Clock */}
-      <div className="px-3 h-10 flex flex-col items-end justify-center rounded-lg hover:bg-white/10 transition cursor-default">
-        <span className="text-white text-xs font-medium">
-          {formatTime(time)}
-        </span>
-        <span className="text-white/60 text-[10px]">{formatDate(time)}</span>
+      {/* Kanan: Jam & Tanggal */}
+      <div className="w-1/4 flex items-center justify-end">
+        <div className="px-3 h-10 flex flex-col items-end justify-center rounded-lg hover:bg-white/10 transition cursor-default">
+          <span className="text-white text-xs font-medium">
+            {formatTime(time)}
+          </span>
+          <span className="text-white/60 text-[10px]">{formatDate(time)}</span>
+        </div>
       </div>
     </div>
   );

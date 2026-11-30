@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Segoe UI", "Tahoma", "sans-serif"],
+        sans: ['"Plus Jakarta Sans"', "Segoe UI", "Tahoma", "sans-serif"],
       },
       boxShadow: {
         window:
