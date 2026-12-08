@@ -13,6 +13,9 @@ export default {
       animation: {
         "window-open": "windowOpen 0.2s ease-out",
         "fade-in": "fadeIn 0.3s ease-out",
+        // Tambahkan animasi Start Menu
+        "start-menu-pop":
+          "startMenuPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       },
       keyframes: {
         windowOpen: {
@@ -22,6 +25,11 @@ export default {
         fadeIn: {
           "0%": {opacity: "0", transform: "translateY(10px)"},
           "100%": {opacity: "1", transform: "translateY(0)"},
+        },
+        // Keyframe khusus Start Menu ala Windows 11
+        startMenuPop: {
+          "0%": {opacity: "0", transform: "translate(-50%, 30px) scale(0.95)"},
+          "100%": {opacity: "1", transform: "translate(-50%, 0) scale(1)"},
         },
       },
     },
