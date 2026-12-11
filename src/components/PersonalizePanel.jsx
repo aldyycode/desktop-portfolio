@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {FiSliders, FiX, FiCheck} from "react-icons/fi";
+import {FiSliders, FiX, FiCheck, FiRotateCcw} from "react-icons/fi";
 
 const WALLPAPERS = [
   {
@@ -32,6 +32,7 @@ export default function PersonalizePanel({
   onClose,
   currentWallpaper,
   setCurrentWallpaper,
+  onResetLayout,
 }) {
   const [selected, setSelected] = useState(currentWallpaper);
 
@@ -89,6 +90,19 @@ export default function PersonalizePanel({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Reset Layout */}
+          <div className="pt-3 border-t border-white/10">
+            <button
+              onClick={() => {
+                onResetLayout();
+                onClose();
+              }}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 text-sm transition"
+            >
+              <FiRotateCcw size={14} /> Reset Folder Layout
+            </button>
           </div>
         </div>
         <div className="flex justify-end gap-2 px-4 py-3 border-t border-white/10">

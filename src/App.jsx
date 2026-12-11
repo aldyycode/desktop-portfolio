@@ -1,11 +1,10 @@
-import {useState, useCallback, useEffect} from "react";
+import {useState, useCallback, useEffect, useMemo} from "react";
 import Window from "./components/Window";
 import Taskbar from "./components/Taskbar";
 import DesktopIcon from "./components/DesktopIcon";
 import StartMenu from "./components/StartMenu";
 import ContextMenu from "./components/ContextMenu";
 import PersonalizePanel from "./components/PersonalizePanel";
-// import DisplaySettings from "./components/DisplaySettings"; ← dihapus
 import AboutApp from "./apps/AboutApp";
 import ProjectsApp from "./apps/ProjectsApp";
 import SocialsApp from "./apps/SocialsApp";
@@ -55,6 +54,29 @@ const WALLPAPER_MAP = {
   },
 };
 
+// Ukuran sel grid untuk penempatan folder (px)
+const CELL_SIZE = 128;
+
+// Posisi default: tata rapi dalam grid 4xN di tengah
+const getDefaultPositions = (apps, screenWidth, screenHeight) => {
+  const positions = {};
+  const cols = Math.max(3, Math.floor(screenWidth / CELL_SIZE) - 2);
+  const totalCols = Math.min(cols, 5);
+  const startCol = Math.max(
+    0,
+    Math.floor((Math.floor(screenWidth / CELL_SIZE) - totalCols) / 2),
+  );
+  const startRow = Math.max(1, Math.floor(screenHeight / CELL_SIZE / 2) - 1);
+
+  apps.forEach((app, idx) => {
+    positions[app.id] = {
+      col: startCol + (idx % totalCols),
+      row: startRow + Math.floor(idx / totalCols),
+    };
+  });
+  return positions;
+};
+
 export default function App() {
   const [openWindows, setOpenWindows] = useState([]);
   const [minimizedWindows, setMinimizedWindows] = useState([]);
@@ -63,13 +85,31 @@ export default function App() {
   const [zOrder, setZOrder] = useState([]);
   const [startMenuOpen, setStartMenuOpen] = useState(false);
 
-  // Context menu & pengaturan
   const [contextMenu, setContextMenu] = useState(null);
   const [viewMode, setViewMode] = useState("medium");
   const [wallpaper, setWallpaper] = useState("default");
-  // const [showDisplaySettings, setShowDisplaySettings] = useState(false); ← dihapus
   const [showPersonalize, setShowPersonalize] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // === State posisi folder ===
+  const [positions, setPositions] = useState(() => {
+    const saved = localStorage.getItem("desktop_positions");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {}
+    }
+    return getDefaultPositions(
+      desktopApps,
+      window.innerWidth,
+      window.innerHeight,
+    );
+  });
+
+  // Persist posisi ke localStorage setiap kali berubah
+  useEffect(() => {
+    localStorage.setItem("desktop_positions", JSON.stringify(positions));
+  }, [positions]);
 
   const allApps = [...desktopApps, ...taskbarApps];
 
@@ -84,6 +124,7 @@ export default function App() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // === Window management ===
   const openApp = useCallback((appId) => {
     setOpenWindows((prev) => (prev.includes(appId) ? prev : [...prev, appId]));
     setMinimizedWindows((prev) => prev.filter((id) => id !== appId));
@@ -131,18 +172,43 @@ export default function App() {
     [activeWindowId, minimizedWindows, minimizeApp, focusApp],
   );
 
-  const getIconGridClass = () => {
-    switch (viewMode) {
-      case "large":
-        return "flex-wrap gap-10";
-      case "medium":
-        return "flex-wrap gap-6";
-      case "small":
-        return "flex-wrap gap-3";
-      default:
-        return "flex-wrap gap-6";
-    }
-  };
+  // === Drag & drop folder ===
+  const handleDrop = useCallback((appId, newPos) => {
+    setPositions((prev) => {
+      const next = {...prev};
+      const targetId = Object.keys(next).find(
+        (id) =>
+          id !== appId &&
+          next[id].col === newPos.col &&
+          next[id].row === newPos.row,
+      );
+      // Jika cell tujuan ditempati, tukar posisi (swap)
+      if (targetId) {
+        next[targetId] = prev[appId];
+      }
+      next[appId] = newPos;
+      return next;
+    });
+  }, []);
+
+  // Reset layout ke default
+  const handleResetLayout = useCallback(() => {
+    setPositions(
+      getDefaultPositions(desktopApps, window.innerWidth, window.innerHeight),
+    );
+    localStorage.removeItem("desktop_positions");
+  }, []);
+
+  // === Hitung area grid ===
+  const gridInfo = useMemo(() => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return {
+      cellSize: CELL_SIZE,
+      cols: Math.floor(w / CELL_SIZE),
+      rows: Math.floor((h - 56) / CELL_SIZE), // dikurangi tinggi taskbar
+    };
+  }, [refreshKey, positions]);
 
   const wallpaperCfg = WALLPAPER_MAP[wallpaper] || WALLPAPER_MAP.default;
 
@@ -161,21 +227,29 @@ export default function App() {
         className={`absolute w-96 h-96 rounded-full blur-[120px] ${wallpaperCfg.blobs[1]}`}
       />
 
-      {/* Ikon Folder Desktop */}
+      {/* Area grid (invisible) — menjadi acuan posisi folder */}
       <div
         key={refreshKey}
-        className="absolute inset-0 flex flex-col items-center justify-center pb-20 z-10"
+        className="absolute inset-0 z-10"
+        style={
+          {
+            // optional: tampilkan grid untuk debug
+            // backgroundImage: `linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)`,
+            // backgroundSize: `${CELL_SIZE}px ${CELL_SIZE}px`,
+          }
+        }
       >
-        <div className={`flex justify-center ${getIconGridClass()}`}>
-          {desktopApps.map((app) => (
-            <DesktopIcon
-              key={app.id}
-              app={app}
-              onOpen={openApp}
-              viewMode={viewMode}
-            />
-          ))}
-        </div>
+        {desktopApps.map((app) => (
+          <DesktopIcon
+            key={app.id}
+            app={app}
+            onOpen={openApp}
+            viewMode={viewMode}
+            position={positions[app.id] || {col: 0, row: 0}}
+            onDrop={(newPos) => handleDrop(app.id, newPos)}
+            cellSize={CELL_SIZE}
+          />
+        ))}
       </div>
 
       {/* Windows */}
@@ -225,7 +299,7 @@ export default function App() {
         onOpenApp={openApp}
       />
 
-      {/* Context Menu — onOpenDisplaySettings dihapus */}
+      {/* Context Menu */}
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
@@ -235,15 +309,17 @@ export default function App() {
           setViewMode={setViewMode}
           onRefresh={() => setRefreshKey((k) => k + 1)}
           onOpenPersonalize={() => setShowPersonalize(true)}
+          onResetLayout={handleResetLayout}
         />
       )}
 
-      {/* Panel Pengaturan — DisplaySettings dihapus */}
+      {/* Panel Pengaturan */}
       {showPersonalize && (
         <PersonalizePanel
           onClose={() => setShowPersonalize(false)}
           currentWallpaper={wallpaper}
           setCurrentWallpaper={setWallpaper}
+          onResetLayout={handleResetLayout}
         />
       )}
     </div>
