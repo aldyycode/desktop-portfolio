@@ -20,7 +20,6 @@ export default function ContextMenu({
 }) {
   const menuRef = useRef(null);
 
-  // Tutup menu saat klik di luar
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
@@ -38,7 +37,6 @@ export default function ContextMenu({
     };
   }, [onClose]);
 
-  // Sesuaikan posisi jika keluar dari layar
   const menuWidth = 240;
   const menuHeight = 260;
   const adjustedX = Math.min(x, window.innerWidth - menuWidth - 8);
@@ -57,7 +55,7 @@ export default function ContextMenu({
           action: () => setViewMode("medium"),
         },
         {id: "small", label: "Small Icons", action: () => setViewMode("small")},
-        {id: "list", label: "List", action: () => setViewMode("list")},
+        // Opsi "List" dihapus
       ],
     },
     {id: "refresh", label: "Refresh", icon: FiRefreshCw, action: onRefresh},
@@ -111,7 +109,6 @@ export default function ContextMenu({
               )}
             </button>
 
-            {/* Submenu */}
             {hasSubmenu && (
               <div className="absolute top-0 left-full ml-1 w-52 py-1.5 glass rounded-lg border border-white/15 shadow-window opacity-0 invisible group-hover/menu-item:opacity-100 group-hover/menu-item:visible transition-all">
                 {item.submenu.map((sub) => (

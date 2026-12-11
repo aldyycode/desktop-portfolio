@@ -142,8 +142,7 @@ export default function App() {
         return "flex-wrap gap-6";
       case "small":
         return "flex-wrap gap-3";
-      case "list":
-        return "flex-col gap-2 items-start";
+      // case "list" dihapus
       default:
         return "flex-wrap gap-6";
     }
@@ -169,9 +168,7 @@ export default function App() {
       {/* Ikon Folder Desktop */}
       <div
         key={refreshKey}
-        className={`absolute inset-0 flex flex-col items-center justify-center pb-20 z-10 ${
-          viewMode === "list" ? "items-start pl-10" : ""
-        }`}
+        className="absolute inset-0 flex flex-col items-center justify-center pb-20 z-10"
       >
         <div className={`flex justify-center ${getIconGridClass()}`}>
           {desktopApps.map((app) => (
