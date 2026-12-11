@@ -5,6 +5,7 @@ import DesktopIcon from "./components/DesktopIcon";
 import StartMenu from "./components/StartMenu";
 import ContextMenu from "./components/ContextMenu";
 import PersonalizePanel from "./components/PersonalizePanel";
+import CalendarPanel from "./components/CalendarPanel";
 import AboutApp from "./apps/AboutApp";
 import ProjectsApp from "./apps/ProjectsApp";
 import SocialsApp from "./apps/SocialsApp";
@@ -14,6 +15,9 @@ import {desktopApps, taskbarApps} from "./data/portfolioData";
 import * as Icons from "react-icons/fi";
 import {FaShareNodes} from "react-icons/fa6";
 
+/* ============================================================
+   Konfigurasi Aplikasi & Wallpaper
+   ============================================================ */
 const APP_COMPONENTS = {
   about: AboutApp,
   projects: ProjectsApp,
@@ -54,14 +58,17 @@ const WALLPAPER_MAP = {
   },
 };
 
-// Ukuran sel grid untuk penempatan folder (px)
+/* ============================================================
+   Utilitas Layout Folder
+   ============================================================ */
 const CELL_SIZE = 128;
 
-// Posisi default: tata rapi dalam grid 4xN di tengah
 const getDefaultPositions = (apps, screenWidth, screenHeight) => {
   const positions = {};
-  const cols = Math.max(3, Math.floor(screenWidth / CELL_SIZE) - 2);
-  const totalCols = Math.min(cols, 5);
+  const totalCols = Math.min(
+    Math.max(3, Math.floor(screenWidth / CELL_SIZE) - 2),
+    5,
+  );
   const startCol = Math.max(
     0,
     Math.floor((Math.floor(screenWidth / CELL_SIZE) - totalCols) / 2),
@@ -77,27 +84,38 @@ const getDefaultPositions = (apps, screenWidth, screenHeight) => {
   return positions;
 };
 
+/* ============================================================
+   Komponen Utama
+   ============================================================ */
 export default function App() {
+  /* ----- State Window Management ----- */
   const [openWindows, setOpenWindows] = useState([]);
   const [minimizedWindows, setMinimizedWindows] = useState([]);
   const [maximizedWindows, setMaximizedWindows] = useState([]);
   const [activeWindowId, setActiveWindowId] = useState(null);
   const [zOrder, setZOrder] = useState([]);
-  const [startMenuOpen, setStartMenuOpen] = useState(false);
 
+  /* ----- State UI Desktop ----- */
+  const [startMenuOpen, setStartMenuOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState(null);
   const [viewMode, setViewMode] = useState("medium");
   const [wallpaper, setWallpaper] = useState("default");
   const [showPersonalize, setShowPersonalize] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // === State posisi folder ===
+  /* ----- State Posisi Folder (persist di localStorage) ----- */
   const [positions, setPositions] = useState(() => {
-    const saved = localStorage.getItem("desktop_positions");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {}
+    try {
+      const saved = localStorage.getItem("desktop_positions");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Validasi minimal: pastikan semua app punya posisi
+        const valid = desktopApps.every((a) => parsed[a.id]);
+        if (valid) return parsed;
+      }
+    } catch {
+      /* ignore */
     }
     return getDefaultPositions(
       desktopApps,
@@ -106,16 +124,26 @@ export default function App() {
     );
   });
 
-  // Persist posisi ke localStorage setiap kali berubah
   useEffect(() => {
     localStorage.setItem("desktop_positions", JSON.stringify(positions));
   }, [positions]);
 
   const allApps = [...desktopApps, ...taskbarApps];
 
+  /* ============================================================
+     Handlers: Context Menu Desktop
+     ============================================================ */
   const handleDesktopContextMenu = (e) => {
+    // Hanya munculkan jika bukan klik pada ikon (icon menangani sendiri)
+    if (e.target.closest("[data-desktop-icon]")) return;
     e.preventDefault();
     setContextMenu({x: e.clientX, y: e.clientY});
+  };
+
+  const handleDesktopClick = () => {
+    if (contextMenu) setContextMenu(null);
+    if (calendarOpen) setCalendarOpen(false);
+    if (startMenuOpen) setStartMenuOpen(false);
   };
 
   useEffect(() => {
@@ -124,7 +152,9 @@ export default function App() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // === Window management ===
+  /* ============================================================
+     Handlers: Window Management
+     ============================================================ */
   const openApp = useCallback((appId) => {
     setOpenWindows((prev) => (prev.includes(appId) ? prev : [...prev, appId]));
     setMinimizedWindows((prev) => prev.filter((id) => id !== appId));
@@ -162,27 +192,31 @@ export default function App() {
 
   const handleTaskbarClick = useCallback(
     (appId) => {
-      if (activeWindowId === appId && !minimizedWindows.includes(appId))
+      if (activeWindowId === appId && !minimizedWindows.includes(appId)) {
         minimizeApp(appId);
-      else if (minimizedWindows.includes(appId)) {
+      } else if (minimizedWindows.includes(appId)) {
         setMinimizedWindows((prev) => prev.filter((id) => id !== appId));
         focusApp(appId);
-      } else focusApp(appId);
+      } else {
+        focusApp(appId);
+      }
     },
     [activeWindowId, minimizedWindows, minimizeApp, focusApp],
   );
 
-  // === Drag & drop folder ===
+  /* ============================================================
+     Handlers: Drag & Drop Folder (Snap to Grid)
+     ============================================================ */
   const handleDrop = useCallback((appId, newPos) => {
     setPositions((prev) => {
       const next = {...prev};
+      // Cari apakah ada folder lain di cell tujuan → swap
       const targetId = Object.keys(next).find(
         (id) =>
           id !== appId &&
           next[id].col === newPos.col &&
           next[id].row === newPos.row,
       );
-      // Jika cell tujuan ditempati, tukar posisi (swap)
       if (targetId) {
         next[targetId] = prev[appId];
       }
@@ -191,7 +225,6 @@ export default function App() {
     });
   }, []);
 
-  // Reset layout ke default
   const handleResetLayout = useCallback(() => {
     setPositions(
       getDefaultPositions(desktopApps, window.innerWidth, window.innerHeight),
@@ -199,24 +232,22 @@ export default function App() {
     localStorage.removeItem("desktop_positions");
   }, []);
 
-  // === Hitung area grid ===
-  const gridInfo = useMemo(() => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    return {
-      cellSize: CELL_SIZE,
-      cols: Math.floor(w / CELL_SIZE),
-      rows: Math.floor((h - 56) / CELL_SIZE), // dikurangi tinggi taskbar
-    };
-  }, [refreshKey, positions]);
-
+  /* ============================================================
+     Utilitas
+     ============================================================ */
   const wallpaperCfg = WALLPAPER_MAP[wallpaper] || WALLPAPER_MAP.default;
 
+  // Untuk memaksa reflow saat refresh (opsional)
+  void refreshKey;
+
+  /* ============================================================
+     Render
+     ============================================================ */
   return (
     <div
       className="relative w-screen h-screen overflow-hidden bg-slate-950"
       onContextMenu={handleDesktopContextMenu}
-      onClick={() => contextMenu && setContextMenu(null)}
+      onClick={handleDesktopClick}
     >
       {/* Wallpaper */}
       <div className={`absolute inset-0 ${wallpaperCfg.gradient}`} />
@@ -227,28 +258,19 @@ export default function App() {
         className={`absolute w-96 h-96 rounded-full blur-[120px] ${wallpaperCfg.blobs[1]}`}
       />
 
-      {/* Area grid (invisible) — menjadi acuan posisi folder */}
-      <div
-        key={refreshKey}
-        className="absolute inset-0 z-10"
-        style={
-          {
-            // optional: tampilkan grid untuk debug
-            // backgroundImage: `linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)`,
-            // backgroundSize: `${CELL_SIZE}px ${CELL_SIZE}px`,
-          }
-        }
-      >
+      {/* Desktop Icons Area */}
+      <div className="absolute inset-0 z-10">
         {desktopApps.map((app) => (
-          <DesktopIcon
-            key={app.id}
-            app={app}
-            onOpen={openApp}
-            viewMode={viewMode}
-            position={positions[app.id] || {col: 0, row: 0}}
-            onDrop={(newPos) => handleDrop(app.id, newPos)}
-            cellSize={CELL_SIZE}
-          />
+          <div key={app.id} data-desktop-icon>
+            <DesktopIcon
+              app={app}
+              onOpen={openApp}
+              viewMode={viewMode}
+              position={positions[app.id] || {col: 0, row: 0}}
+              onDrop={(newPos) => handleDrop(app.id, newPos)}
+              cellSize={CELL_SIZE}
+            />
+          </div>
         ))}
       </div>
 
@@ -257,6 +279,7 @@ export default function App() {
         const app = allApps.find((a) => a.id === appId);
         const AppContent = APP_COMPONENTS[appId];
         if (!app || !AppContent) return null;
+
         const IconComponent =
           app.icon === "FaShareNodes"
             ? FaShareNodes
@@ -289,14 +312,27 @@ export default function App() {
         onClose={() => setStartMenuOpen(false)}
       />
 
+      {/* Calendar Panel */}
+      <CalendarPanel
+        isOpen={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+      />
+
       {/* Taskbar */}
       <Taskbar
         openWindows={openWindows}
         minimizedWindows={minimizedWindows}
         activeWindowId={activeWindowId}
-        onToggleStart={() => setStartMenuOpen((v) => !v)}
+        onToggleStart={() => {
+          setStartMenuOpen((v) => !v);
+          if (calendarOpen) setCalendarOpen(false);
+        }}
         onTaskbarClick={handleTaskbarClick}
         onOpenApp={openApp}
+        onClockClick={() => {
+          setCalendarOpen((v) => !v);
+          if (startMenuOpen) setStartMenuOpen(false);
+        }}
       />
 
       {/* Context Menu */}
@@ -313,7 +349,7 @@ export default function App() {
         />
       )}
 
-      {/* Panel Pengaturan */}
+      {/* Panel Personalize */}
       {showPersonalize && (
         <PersonalizePanel
           onClose={() => setShowPersonalize(false)}

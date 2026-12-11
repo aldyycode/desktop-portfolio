@@ -16,6 +16,8 @@ export default {
         // Tambahkan animasi Start Menu
         "start-menu-pop":
           "startMenuPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "calendar-pop":
+          "calendarPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       },
       keyframes: {
         windowOpen: {
@@ -30,6 +32,10 @@ export default {
         startMenuPop: {
           "0%": {opacity: "0", transform: "translate(-50%, 30px) scale(0.95)"},
           "100%": {opacity: "1", transform: "translate(-50%, 0) scale(1)"},
+        },
+        calendarPop: {
+          "0%": {opacity: "0", transform: "translateY(20px) scale(0.96)"},
+          "100%": {opacity: "1", transform: "translateY(0) scale(1)"},
         },
       },
     },

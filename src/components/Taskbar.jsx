@@ -10,6 +10,7 @@ export default function Taskbar({
   onToggleStart,
   onTaskbarClick,
   onOpenApp,
+  onClockClick, // ← tambahan
 }) {
   const [time, setTime] = useState(new Date());
 
@@ -27,17 +28,15 @@ export default function Taskbar({
       year: "numeric",
     });
 
-  // Gabungkan semua aplikasi untuk dicari ikonnya
   const allApps = [...desktopApps, ...taskbarApps];
 
   return (
     <div className="fixed bottom-0 left-0 right-0 h-14 glass border-t border-white/10 flex items-center justify-between px-4 z-[90]">
-      {/* Kiri: Kosongkan untuk visual yang lega */}
+      {/* Kiri */}
       <div className="w-1/4 flex items-center"></div>
 
-      {/* Tengah: Start Button + Social Icons + Open Windows */}
+      {/* Tengah */}
       <div className="flex-1 flex items-center justify-center gap-3">
-        {/* Tombol Start (Logo Windows) */}
         <button
           onClick={onToggleStart}
           className="h-10 w-10 flex items-center justify-center rounded-lg hover:bg-white/10 transition group"
@@ -53,7 +52,6 @@ export default function Taskbar({
 
         <div className="w-px h-6 bg-white/20 mx-1" />
 
-        {/* Ikon Sosmed di Taskbar */}
         {taskbarApps.map((app) => {
           const Icon =
             app.icon === "FaShareNodes" ? FaShareNodes : Icons[app.icon];
@@ -71,7 +69,6 @@ export default function Taskbar({
 
         <div className="w-px h-6 bg-white/20 mx-1" />
 
-        {/* Jendela yang sedang terbuka (Tampil sebagai ikon kecil) */}
         {openWindows.map((winId) => {
           const app = allApps.find((a) => a.id === winId);
           if (!app) return null;
@@ -86,7 +83,10 @@ export default function Taskbar({
             <button
               key={winId}
               onClick={() => onTaskbarClick(winId)}
-              className={`relative h-10 w-10 flex items-center justify-center rounded-lg transition ${isActive ? "bg-white/20" : "hover:bg-white/10"} ${minimizedWindows.includes(winId) ? "opacity-50" : ""}`}
+              className={`relative h-10 w-10 flex items-center justify-center rounded-lg transition ${
+                isActive ? "bg-white/20" : "hover:bg-white/10"
+              } ${minimizedWindows.includes(winId) ? "opacity-50" : ""}`}
+              title={app.name}
             >
               <Icon size={18} className="text-white" />
               {isActive && (
@@ -97,14 +97,18 @@ export default function Taskbar({
         })}
       </div>
 
-      {/* Kanan: Jam & Tanggal */}
+      {/* Kanan — jam sekarang bisa diklik */}
       <div className="w-1/4 flex items-center justify-end">
-        <div className="px-3 h-10 flex flex-col items-end justify-center rounded-lg hover:bg-white/10 transition cursor-default">
+        <button
+          onClick={onClockClick}
+          className="px-3 h-10 flex flex-col items-end justify-center rounded-lg hover:bg-white/10 transition"
+          title="Kalender & Notifikasi"
+        >
           <span className="text-white text-xs font-medium">
             {formatTime(time)}
           </span>
           <span className="text-white/60 text-[10px]">{formatDate(time)}</span>
-        </div>
+        </button>
       </div>
     </div>
   );
