@@ -4,8 +4,8 @@ import Taskbar from "./components/Taskbar";
 import DesktopIcon from "./components/DesktopIcon";
 import StartMenu from "./components/StartMenu";
 import ContextMenu from "./components/ContextMenu";
-import DisplaySettings from "./components/DisplaySettings";
 import PersonalizePanel from "./components/PersonalizePanel";
+// import DisplaySettings from "./components/DisplaySettings"; ← dihapus
 import AboutApp from "./apps/AboutApp";
 import ProjectsApp from "./apps/ProjectsApp";
 import SocialsApp from "./apps/SocialsApp";
@@ -67,7 +67,7 @@ export default function App() {
   const [contextMenu, setContextMenu] = useState(null);
   const [viewMode, setViewMode] = useState("medium");
   const [wallpaper, setWallpaper] = useState("default");
-  const [showDisplaySettings, setShowDisplaySettings] = useState(false);
+  // const [showDisplaySettings, setShowDisplaySettings] = useState(false); ← dihapus
   const [showPersonalize, setShowPersonalize] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -78,14 +78,12 @@ export default function App() {
     setContextMenu({x: e.clientX, y: e.clientY});
   };
 
-  // Tutup context menu saat window di-resize (mencegah posisi aneh)
   useEffect(() => {
     const onResize = () => setContextMenu(null);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // === Manajemen jendela (tetap sama) ===
   const openApp = useCallback((appId) => {
     setOpenWindows((prev) => (prev.includes(appId) ? prev : [...prev, appId]));
     setMinimizedWindows((prev) => prev.filter((id) => id !== appId));
@@ -133,7 +131,6 @@ export default function App() {
     [activeWindowId, minimizedWindows, minimizeApp, focusApp],
   );
 
-  // === Gaya ikon sesuai viewMode ===
   const getIconGridClass = () => {
     switch (viewMode) {
       case "large":
@@ -142,7 +139,6 @@ export default function App() {
         return "flex-wrap gap-6";
       case "small":
         return "flex-wrap gap-3";
-      // case "list" dihapus
       default:
         return "flex-wrap gap-6";
     }
@@ -229,7 +225,7 @@ export default function App() {
         onOpenApp={openApp}
       />
 
-      {/* Context Menu */}
+      {/* Context Menu — onOpenDisplaySettings dihapus */}
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
@@ -238,15 +234,11 @@ export default function App() {
           viewMode={viewMode}
           setViewMode={setViewMode}
           onRefresh={() => setRefreshKey((k) => k + 1)}
-          onOpenDisplaySettings={() => setShowDisplaySettings(true)}
           onOpenPersonalize={() => setShowPersonalize(true)}
         />
       )}
 
-      {/* Panel Pengaturan */}
-      {showDisplaySettings && (
-        <DisplaySettings onClose={() => setShowDisplaySettings(false)} />
-      )}
+      {/* Panel Pengaturan — DisplaySettings dihapus */}
       {showPersonalize && (
         <PersonalizePanel
           onClose={() => setShowPersonalize(false)}

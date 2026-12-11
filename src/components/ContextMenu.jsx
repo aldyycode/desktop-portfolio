@@ -2,7 +2,6 @@ import {useEffect, useRef} from "react";
 import {
   FiGrid,
   FiRefreshCw,
-  FiMonitor,
   FiSliders,
   FiChevronRight,
   FiCheck,
@@ -15,8 +14,7 @@ export default function ContextMenu({
   viewMode,
   setViewMode,
   onRefresh,
-  onOpenDisplaySettings,
-  onOpenPersonalize,
+  onOpenPersonalize, // onOpenDisplaySettings dihapus
 }) {
   const menuRef = useRef(null);
 
@@ -38,7 +36,7 @@ export default function ContextMenu({
   }, [onClose]);
 
   const menuWidth = 240;
-  const menuHeight = 260;
+  const menuHeight = 220; // disesuaikan karena item berkurang
   const adjustedX = Math.min(x, window.innerWidth - menuWidth - 8);
   const adjustedY = Math.min(y, window.innerHeight - menuHeight - 64);
 
@@ -55,17 +53,11 @@ export default function ContextMenu({
           action: () => setViewMode("medium"),
         },
         {id: "small", label: "Small Icons", action: () => setViewMode("small")},
-        // Opsi "List" dihapus
       ],
     },
     {id: "refresh", label: "Refresh", icon: FiRefreshCw, action: onRefresh},
     {divider: true},
-    {
-      id: "display",
-      label: "Display Settings",
-      icon: FiMonitor,
-      action: onOpenDisplaySettings,
-    },
+    // { id: "display", ... }  ← dihapus
     {
       id: "personalize",
       label: "Personalize",
