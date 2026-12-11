@@ -3,6 +3,7 @@ import {
   FiGrid,
   FiRefreshCw,
   FiSliders,
+  FiRotateCcw,
   FiChevronRight,
   FiCheck,
 } from "react-icons/fi";
@@ -14,7 +15,8 @@ export default function ContextMenu({
   viewMode,
   setViewMode,
   onRefresh,
-  onOpenPersonalize, // onOpenDisplaySettings dihapus
+  onOpenPersonalize,
+  onResetLayout,
 }) {
   const menuRef = useRef(null);
 
@@ -36,7 +38,7 @@ export default function ContextMenu({
   }, [onClose]);
 
   const menuWidth = 240;
-  const menuHeight = 220; // disesuaikan karena item berkurang
+  const menuHeight = 220;
   const adjustedX = Math.min(x, window.innerWidth - menuWidth - 8);
   const adjustedY = Math.min(y, window.innerHeight - menuHeight - 64);
 
@@ -57,7 +59,12 @@ export default function ContextMenu({
     },
     {id: "refresh", label: "Refresh", icon: FiRefreshCw, action: onRefresh},
     {divider: true},
-    // { id: "display", ... }  ← dihapus
+    {
+      id: "reset",
+      label: "Reset Layout",
+      icon: FiRotateCcw,
+      action: onResetLayout,
+    },
     {
       id: "personalize",
       label: "Personalize",
@@ -69,6 +76,7 @@ export default function ContextMenu({
   return (
     <div
       ref={menuRef}
+      data-ignore-outside-click
       className="fixed z-[200] w-60 py-1.5 glass rounded-lg border border-white/15 shadow-window animate-fade-in"
       style={{top: adjustedY, left: adjustedX}}
       onContextMenu={(e) => e.preventDefault()}

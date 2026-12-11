@@ -9,14 +9,14 @@ export default function StartMenu({isOpen, onOpenApp, onClose}) {
 
   return (
     <>
-      {/* Lapisan transparan untuk menangkap klik di luar menu */}
+      {/* Backdrop transparan untuk klik di luar */}
       <div className="fixed inset-0 z-[99]" onClick={onClose} />
 
-      {/* Start Menu Container */}
+      {/* Panel Start Menu */}
       <div
-        className="fixed bottom-16 left-1/2 z-[100] w-[90vw] max-w-[600px] 
-                   bg-slate-800/80 backdrop-blur-2xl border border-white/10 
-                   rounded-2xl shadow-2xl overflow-hidden animate-start-menu-pop"
+        data-ignore-outside-click
+        className="fixed bottom-16 left-1/2 z-[100] w-[90vw] max-w-[600px] bg-slate-800/80 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-start-menu-pop"
+        style={{transform: "translateX(-50%)"}}
       >
         {/* Header: Profil & Search */}
         <div className="p-5 border-b border-white/5">
@@ -32,14 +32,13 @@ export default function StartMenu({isOpen, onOpenApp, onClose}) {
             </div>
           </div>
 
-          {/* Search Bar (Dekoratif) */}
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/30 border border-white/5">
             <Icons.FiSearch size={16} className="text-white/40" />
             <span className="text-white/30 text-xs">Search apps...</span>
           </div>
         </div>
 
-        {/* Pinned Apps (Grid seperti Windows 11) */}
+        {/* Pinned Apps */}
         <div className="p-4">
           <div className="flex items-center justify-between mb-3 px-1">
             <p className="text-white/80 text-xs font-semibold">Pinned</p>
@@ -50,7 +49,6 @@ export default function StartMenu({isOpen, onOpenApp, onClose}) {
 
           <div className="grid grid-cols-4 gap-2">
             {allApps.map((app) => {
-              // Cek apakah ikon berasal dari FA6 atau FI
               const Icon =
                 app.icon === "FaShareNodes"
                   ? FaShareNodes
@@ -77,7 +75,7 @@ export default function StartMenu({isOpen, onOpenApp, onClose}) {
           </div>
         </div>
 
-        {/* Footer: User & Power */}
+        {/* Footer */}
         <div className="px-4 py-3 border-t border-white/5 bg-black/20 flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer hover:bg-white/5 px-2 py-1 rounded transition">
             <img

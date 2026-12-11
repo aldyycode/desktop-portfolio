@@ -1,4 +1,4 @@
-import {useState, useCallback, useEffect, useMemo} from "react";
+import {useState, useCallback, useEffect} from "react";
 import Window from "./components/Window";
 import Taskbar from "./components/Taskbar";
 import DesktopIcon from "./components/DesktopIcon";
@@ -104,13 +104,22 @@ export default function App() {
   const [showPersonalize, setShowPersonalize] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  /* ----- State Posisi Folder (persist di localStorage) ----- */
+  /* ----- Brightness & Volume (persist) ----- */
+  const [brightness, setBrightnessState] = useState(() => {
+    const saved = localStorage.getItem("desktop_brightness");
+    return saved ? Number(saved) : 100;
+  });
+  const [volume, setVolumeState] = useState(() => {
+    const saved = localStorage.getItem("desktop_volume");
+    return saved ? Number(saved) : 50;
+  });
+
+  /* ----- State Posisi Folder (persist) ----- */
   const [positions, setPositions] = useState(() => {
     try {
       const saved = localStorage.getItem("desktop_positions");
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Validasi minimal: pastikan semua app punya posisi
         const valid = desktopApps.every((a) => parsed[a.id]);
         if (valid) return parsed;
       }
@@ -128,19 +137,43 @@ export default function App() {
     localStorage.setItem("desktop_positions", JSON.stringify(positions));
   }, [positions]);
 
+  /* ----- Terapkan brightness ----- */
+  useEffect(() => {
+    localStorage.setItem("desktop_brightness", String(brightness));
+    document.documentElement.style.filter =
+      brightness === 100 ? "none" : `brightness(${brightness / 100})`;
+  }, [brightness]);
+
+  /* ----- Terapkan volume ke semua audio ----- */
+  useEffect(() => {
+    localStorage.setItem("desktop_volume", String(volume));
+    const applyVolume = () => {
+      document.querySelectorAll("audio").forEach((el) => {
+        el.volume = volume / 100;
+      });
+    };
+    applyVolume();
+    const observer = new MutationObserver(applyVolume);
+    observer.observe(document.body, {childList: true, subtree: true});
+    return () => observer.disconnect();
+  }, [volume]);
+
   const allApps = [...desktopApps, ...taskbarApps];
 
   /* ============================================================
      Handlers: Context Menu Desktop
      ============================================================ */
   const handleDesktopContextMenu = (e) => {
-    // Hanya munculkan jika bukan klik pada ikon (icon menangani sendiri)
     if (e.target.closest("[data-desktop-icon]")) return;
+    if (e.target.closest("[data-ignore-outside-click]")) return;
     e.preventDefault();
     setContextMenu({x: e.clientX, y: e.clientY});
   };
 
-  const handleDesktopClick = () => {
+  const handleDesktopClick = (e) => {
+    // Abaikan klik dari dalam panel/menu
+    if (e.target.closest("[data-ignore-outside-click]")) return;
+
     if (contextMenu) setContextMenu(null);
     if (calendarOpen) setCalendarOpen(false);
     if (startMenuOpen) setStartMenuOpen(false);
@@ -205,12 +238,11 @@ export default function App() {
   );
 
   /* ============================================================
-     Handlers: Drag & Drop Folder (Snap to Grid)
+     Handlers: Drag & Drop Folder
      ============================================================ */
   const handleDrop = useCallback((appId, newPos) => {
     setPositions((prev) => {
       const next = {...prev};
-      // Cari apakah ada folder lain di cell tujuan → swap
       const targetId = Object.keys(next).find(
         (id) =>
           id !== appId &&
@@ -236,8 +268,6 @@ export default function App() {
      Utilitas
      ============================================================ */
   const wallpaperCfg = WALLPAPER_MAP[wallpaper] || WALLPAPER_MAP.default;
-
-  // Untuk memaksa reflow saat refresh (opsional)
   void refreshKey;
 
   /* ============================================================
@@ -316,6 +346,10 @@ export default function App() {
       <CalendarPanel
         isOpen={calendarOpen}
         onClose={() => setCalendarOpen(false)}
+        brightness={brightness}
+        setBrightness={setBrightnessState}
+        volume={volume}
+        setVolume={setVolumeState}
       />
 
       {/* Taskbar */}
